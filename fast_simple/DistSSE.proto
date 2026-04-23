@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+import "google/protobuf/empty.proto";
+
+package DistSSE;
+
+service RPC {
+    // Setup
+    rpc setup (SetupRequestMessage) returns ( ExecuteStatus ) {}
+    // Search
+    rpc search (SearchRequestMessage) returns (stream SearchReply) {}
+    // Phrase Search
+    rpc phrase_search (PhraseSearchRequest) returns (stream PhraseSearchReply) {}
+    // Fuzzy Phrase Search (Algorithm 3)
+    rpc fuzzy_phrase_search (FuzzyPhraseSearchRequest) returns (stream PhraseSearchReply) {}
+    // Update
+    rpc update (UpdateRequestMessage) returns ( ExecuteStatus ) {}
+    rpc batch_update (stream UpdateRequestMessage) returns ( ExecuteStatus ) {}
+    // only used for experiment simulation
+    rpc cache (CacheRequestMessage) returns ( ExecuteStatus ) {}
+    rpc batch_cache (stream CacheRequestMessage) returns ( ExecuteStatus ) {}
+    // Manual compaction for stable performance
+    rpc compact_db (google.protobuf.Empty) returns ( ExecuteStatus ) {}
+}
+message SetupRequestMessage{
+    uint64 setup_size = 1;
+}
+message SearchRequestMessage{
+    bytes kw = 1;
+    bytes tw = 2;
+    uint64 uc = 3;
+}
+message SearchReply{
+    bytes ind = 1;
+}
+message CacheRequestMessage{
+    bytes tw = 1;
+    bytes inds = 2;
+}
+message UpdateRequestMessage{
+    bytes l = 1;
+    bytes e = 2;
+    uint64 counter = 3;
+}
+message ExecuteStatus{
+    bool status = 1; 
+}
+
+message PhraseKeywordToken{
+    bytes kw = 1;
+    bytes tw = 2;
+    uint64 uc = 3;
+}
+
+message PhraseSearchRequest{
+    repeated PhraseKeywordToken tokens = 1;
+    bytes c = 2;
+    bytes psi = 3;
+    bytes psi_h = 4;  // h^λ - 用于消除随机数的双线性映射因子
+}
+
+message PhraseSearchReply{
+    bytes ind = 1;
+}
+
+message TrapDoorLayer {
+    bytes hs = 1;
+    bytes tw = 2;
+    repeated bytes trapdoors = 3;
+}
+
+message FuzzyKeywordRequest {
+    repeated TrapDoorLayer layers = 1;
+}
+
+message FuzzyPhraseSearchRequest {
+    repeated FuzzyKeywordRequest keywords = 1;
+    bytes c = 2;
+    bytes psi = 3;
+    bytes psi_h = 4;  // h^λ - 用于消除随机数的双线性映射因子
+}
